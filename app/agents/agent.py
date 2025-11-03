@@ -2,6 +2,7 @@
 Agentic RAG Module - Crew.AI with Ollama via ChatOpenAI
 Two agents: Researcher (validates facts) and Finisher (formats response)
 """
+
 import logging
 
 from crewai import LLM, Agent, Crew, Task
@@ -15,10 +16,7 @@ logger = logging.getLogger(__name__)
 
 def create_llm(model):
     """Create LLM for CrewAI using CrewAI LLM pointing to Ollama"""
-    return LLM(
-        model=f"ollama/{model or GENERATION_MODEL}",
-        base_url=OLLAMA_HOST
-    )
+    return LLM(model=f"ollama/{model or GENERATION_MODEL}", base_url=OLLAMA_HOST)
 
 
 def create_researcher_agent(llm):
@@ -29,7 +27,7 @@ def create_researcher_agent(llm):
         backstory="You analyze documents to verify facts and ensure accuracy. You cross-check claims against sources.",
         verbose=True,
         allow_delegation=False,
-        llm=llm
+        llm=llm,
     )
 
 
@@ -41,7 +39,7 @@ def create_finisher_agent(llm):
         backstory="You format validated facts into comprehensive answers with proper citations [1][2][3].",
         verbose=True,
         allow_delegation=False,
-        llm=llm
+        llm=llm,
     )
 
 
@@ -55,7 +53,9 @@ def format_retrieved_docs(docs):
         text = doc.get("text", "")
         score = doc.get("score", 0.0)
         doc_id = doc.get("document_id", doc.get("metadata", {}).get("id", i))
-        source = doc.get("source", doc.get("metadata", {}).get("source_file", "unknown"))
+        source = doc.get(
+            "source", doc.get("metadata", {}).get("source_file", "unknown")
+        )
 
         formatted.append(
             f"Document {i} [ID: {doc_id}, Source: {source}, Relevance: {score:.2f}]:\n{text}"
@@ -71,10 +71,10 @@ def process_with_agents(model, user_query, retrieved_docs):
     if not retrieved_docs:
         logger.warning("[AGENT] No documents retrieved")
         return {
-            'response': 'No relevant information found.',
-            'query': user_query,
-            'sources': [],
-            'count': 0
+            "response": "No relevant information found.",
+            "query": user_query,
+            "sources": [],
+            "count": 0,
         }
 
     try:
@@ -93,18 +93,22 @@ def process_with_agents(model, user_query, retrieved_docs):
         research_task = Task(
             description=f"Validate facts for: '{user_query}'\n\nDocuments:\n{context}",
             agent=researcher,
-            expected_output="Validated facts summary"
+            expected_output="Validated facts summary",
         )
 
         # Extract unique source file names for finisher context
         source_files = []
         seen_sources = set()
         for i, doc in enumerate(retrieved_docs, 1):
-            source = doc.get('source', doc.get('metadata', {}).get('source_file', 'unknown'))
-            if source != 'unknown' and source not in seen_sources:
+            source = doc.get(
+                "source", doc.get("metadata", {}).get("source_file", "unknown")
+            )
+            if source != "unknown" and source not in seen_sources:
                 source_files.append(f"[{i}] Source: {source}")
                 seen_sources.add(source)
-        sources_info = "\n".join(source_files) if source_files else "No sources available"
+        sources_info = (
+            "\n".join(source_files) if source_files else "No sources available"
+        )
 
         finish_task = Task(
             description=f"""Create final answer for: '{user_query}' with citations.
@@ -115,14 +119,16 @@ Source files used:
 At the end of your answer, mention which source files you referenced.""",
             agent=finisher,
             expected_output="Complete answer with citations [1][2][3] and mention source file names at the end",
-            context=[research_task]
+            context=[research_task],
         )
 
-        logger.info("[AGENT] Step 5: Running Crew with Researcher and Finisher agents...")
+        logger.info(
+            "[AGENT] Step 5: Running Crew with Researcher and Finisher agents..."
+        )
         crew = Crew(
             agents=[researcher, finisher],
             tasks=[research_task, finish_task],
-            verbose=True
+            verbose=True,
         )
 
         logger.info("[AGENT] Researcher agent: Validating facts...")
@@ -133,36 +139,38 @@ At the end of your answer, mention which source files you referenced.""",
         # Format response with metadata and source references
         sources = [
             {
-                'id': str(d.get('document_id', i)),
-                'text': d['text'][:200],
-                'score': d['score'],
-                'source': d.get('source', 'unknown'),
-                'metadata': d.get('metadata', {})
+                "id": str(d.get("document_id", i)),
+                "text": d["text"][:200],
+                "score": d["score"],
+                "source": d.get("source", "unknown"),
+                "metadata": d.get("metadata", {}),
             }
             for i, d in enumerate(retrieved_docs[:3], 1)
         ]
 
         return {
-            'response': str(result),
-            'query': user_query,
-            'sources': sources,
-            'count': len(sources)
+            "response": str(result),
+            "query": user_query,
+            "sources": sources,
+            "count": len(sources),
         }
 
     except Exception as e:
         logger.error(f"[AGENT] Error during processing: {e}", exc_info=True)
 
         # Fallback response
-        response_text = f"Based on retrieved information: {retrieved_docs[0]['text'][:300]}..."
+        response_text = (
+            f"Based on retrieved information: {retrieved_docs[0]['text'][:300]}..."
+        )
         sources = [
-            {'id': str(i), 'text': d['text'][:200], 'score': d['score']}
+            {"id": str(i), "text": d["text"][:200], "score": d["score"]}
             for i, d in enumerate(retrieved_docs[:3], 1)
         ]
 
         return {
-            'response': response_text,
-            'query': user_query,
-            'sources': sources,
-            'count': len(sources),
-            'error': str(e)
+            "response": response_text,
+            "query": user_query,
+            "sources": sources,
+            "count": len(sources),
+            "error": str(e),
         }

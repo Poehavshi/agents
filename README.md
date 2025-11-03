@@ -2,7 +2,7 @@
 
 A fully containerized **Retrieval-Augmented Generation (RAG)** system built on **FastAPI**, **Ollama**, and **CrewAI agents** — with integrated observability, PostgreSQL + pgvector storage, and OpenWebUI interface.
 
----
+______________________________________________________________________
 
 ## 🚀 1. Quick Start
 
@@ -35,7 +35,7 @@ docker compose up -d
 docker compose ps
 ```
 
----
+______________________________________________________________________
 
 ## 🌐 Running Services
 
@@ -47,14 +47,14 @@ docker compose ps
 | **PostgreSQL**              | localhost:5432                                   | Vector database (pgvector) |
 | **Ollama**                  | [http://localhost:11434](http://localhost:11434) | Local LLM hosting          |
 
----
+______________________________________________________________________
 
 ## 🤖 2. Agentic RAG Setup (CrewAI + Ollama)
 
 Two specialized **CrewAI agents** handle queries for improved factuality and formatting:
 
 1. **Researcher Agent** — validates facts from retrieved documents
-2. **Finisher Agent** — refines responses and adds citations
+1. **Finisher Agent** — refines responses and adds citations
 
 ### Pull Required Models
 
@@ -66,15 +66,15 @@ docker exec ollama ollama pull nomic-embed-text
 docker exec ollama ollama pull qwen3:0.6b
 ```
 
----
+______________________________________________________________________
 
 ## 📄 3. Uploading and Indexing Documents
 
 Upload documents to automatically:
 
 1. Store the original file (`data/raw_docs/`)
-2. Chunk it (`data/clear_docs/filename_chunks.json`)
-3. Index the chunks in PostgreSQL with pgvector
+1. Chunk it (`data/clear_docs/filename_chunks.json`)
+1. Index the chunks in PostgreSQL with pgvector
 
 ### Example Requests
 
@@ -93,7 +93,7 @@ curl -X POST -F "file=@document2.docx" -F "chunk_size=800" http://localhost:8000
 **Supported formats:** `.pdf`, `.docx`, `.doc`, `.md`
 All documents share the same vector index and are searchable immediately after upload.
 
----
+______________________________________________________________________
 
 ## 🔧 4. Useful Docker Commands
 
@@ -105,7 +105,7 @@ docker compose logs -f backend
 docker compose restart backend
 ```
 
----
+______________________________________________________________________
 
 ## 🧩 5. Testing the System
 
@@ -119,12 +119,12 @@ curl -X POST http://localhost:8000/api/rag \
 
 **Expected fields:**
 
-* `document_id` — unique doc ID
-* `source` — filename
-* `metadata` — full context info
-* `score` — relevance ranking
+- `document_id` — unique doc ID
+- `source` — filename
+- `metadata` — full context info
+- `score` — relevance ranking
 
----
+______________________________________________________________________
 
 ### Agentic Chat Test
 
@@ -136,7 +136,7 @@ curl -X POST http://localhost:8000/api/chat \
 
 **Expected:** structured answer with `[1][2][3]` citations and a `sources` array.
 
----
+______________________________________________________________________
 
 ### Debug and Verify
 
@@ -151,7 +151,7 @@ docker compose logs -f backend | grep "Retrieved.*documents"
 docker exec postgres_db psql -U rag_user -d rag_db -c "SELECT COUNT(*) FROM data_rag_vectors;"
 ```
 
----
+______________________________________________________________________
 
 ### Re-indexing Documents
 
@@ -164,7 +164,7 @@ docker exec postgres_db psql -U rag_user -d rag_db \
 
 Then re-upload documents using `/api/upload-and-chunk`.
 
----
+______________________________________________________________________
 
 ## 📊 6. Observability (Phoenix)
 
@@ -184,10 +184,10 @@ Access the UI at [http://localhost:6006](http://localhost:6006).
 **To view traces:**
 
 1. Open Phoenix UI
-2. Upload a document and make a query
-3. Inspect spans showing all pipeline steps, timings, and metadata
+1. Upload a document and make a query
+1. Inspect spans showing all pipeline steps, timings, and metadata
 
----
+______________________________________________________________________
 
 ## 🧹 7. Code Quality
 

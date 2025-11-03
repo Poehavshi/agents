@@ -18,13 +18,12 @@ logger = logging.getLogger(__name__)
 
 
 class VectorDB:
-    def __init__(self,
-                 json_file_path: str = None,
-                 table_name: str = None,
-                 embed_dim: int = 768):
+    def __init__(
+        self, json_file_path: str = None, table_name: str = None, embed_dim: int = 768
+    ):
         """
         Initialize Vector Database Manager
-        
+
         Args:
             json_file_path: Path to JSON file with chunks
             table_name: Database table name
@@ -60,7 +59,7 @@ class VectorDB:
             user=self.user,
             password=self.password,
             host=self.host,
-            port=self.port
+            port=self.port,
         )
         self.conn.autocommit = True
 
@@ -79,8 +78,7 @@ class VectorDB:
     def initialize_embedding_model(self) -> None:
         """Initialize embedding model"""
         self.embed_model = OllamaEmbedding(
-            model_name=EMBEDDING_MODEL,
-            base_url=OLLAMA_HOST
+            model_name=EMBEDDING_MODEL, base_url=OLLAMA_HOST
         )
 
     def initialize_vector_store(self) -> None:
@@ -103,9 +101,7 @@ class VectorDB:
         if not self.embed_model:
             self.initialize_embedding_model()
 
-        storage_context = StorageContext.from_defaults(
-            vector_store=self.vector_store
-        )
+        storage_context = StorageContext.from_defaults(vector_store=self.vector_store)
 
         self.index = VectorStoreIndex.from_documents(
             [],
@@ -117,10 +113,10 @@ class VectorDB:
     def load_json_chunks(self, json_file_path: str = None) -> list[dict[str, Any]]:
         """
         Load chunks from JSON file
-        
+
         Args:
             json_file_path: Path to JSON file (if not provided during initialization)
-            
+
         Returns:
             List of chunks
         """
@@ -136,12 +132,12 @@ class VectorDB:
             f"{DATA_DIR}/{file_path}",
             f"/app/data/{file_path}",
             f"../data/{file_path}",
-            f"data/{file_path}"
+            f"data/{file_path}",
         ]
 
         for path in possible_paths:
             try:
-                with open(path, encoding='utf-8') as f:
+                with open(path, encoding="utf-8") as f:
                     data = json.load(f)
                     logger.info(f"Loaded data from: {path}")
                     break
@@ -167,20 +163,21 @@ class VectorDB:
 
         return chunks
 
-    def create_nodes_from_chunks(self, chunks: list[dict[str, Any]],
-                               source_name: str = None) -> list[TextNode]:
+    def create_nodes_from_chunks(
+        self, chunks: list[dict[str, Any]], source_name: str = None
+    ) -> list[TextNode]:
         """
         Create TextNode from chunks
-        
+
         Args:
             chunks: List of chunks
             source_name: Source name
-            
+
         Returns:
             List of TextNode
         """
         if not source_name and self.json_file_path:
-            source_name = os.path.basename(self.json_file_path).replace('.json', '')
+            source_name = os.path.basename(self.json_file_path).replace(".json", "")
         else:
             source_name = source_name or "unknown_source"
 
@@ -188,8 +185,8 @@ class VectorDB:
         for i, chunk in enumerate(chunks):
             # Support different chunk formats
             if isinstance(chunk, dict):
-                text = chunk.get('text', chunk.get('content', str(chunk)))
-                chunk_id = chunk.get('id', f"{source_name}_{i}")
+                text = chunk.get("text", chunk.get("content", str(chunk)))
+                chunk_id = chunk.get("id", f"{source_name}_{i}")
             else:
                 text = str(chunk)
                 chunk_id = f"{source_name}_{i}"
@@ -197,26 +194,27 @@ class VectorDB:
             node = TextNode(
                 text=text,
                 metadata={
-                    'id': chunk_id,
-                    'source': source_name,
-                    'source_file': self.json_file_path or source_name,
-                    'document_id': chunk_id,
-                    'chunk_index': i
-                }
+                    "id": chunk_id,
+                    "source": source_name,
+                    "source_file": self.json_file_path or source_name,
+                    "document_id": chunk_id,
+                    "chunk_index": i,
+                },
             )
             nodes.append(node)
 
         return nodes
 
-    def insert_chunks(self, chunks: list[dict[str, Any]],
-                     source_name: str = None) -> int:
+    def insert_chunks(
+        self, chunks: list[dict[str, Any]], source_name: str = None
+    ) -> int:
         """
         Insert chunks into database
-        
+
         Args:
             chunks: List of chunks
             source_name: Source name
-            
+
         Returns:
             Number of inserted documents
         """
@@ -228,15 +226,16 @@ class VectorDB:
 
         return len(nodes)
 
-    def insert_from_json(self, json_file_path: str = None,
-                        source_name: str = None) -> int:
+    def insert_from_json(
+        self, json_file_path: str = None, source_name: str = None
+    ) -> int:
         """
         Complete process: load JSON -> create chunks -> insert to DB
-        
+
         Args:
             json_file_path: Path to JSON file
             source_name: Source name
-            
+
         Returns:
             Number of inserted documents
         """
@@ -262,15 +261,14 @@ class VectorDB:
         self.initialize_index()
 
     def retrieve(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
+        """Search for similar documents using vector similarity
 
-        """    Search for similar documents using vector similarity
-            
-            Args:
-                query: Search query
-                limit: Number of results to return
-                
-            Returns:
-                List of similar documents with metadata
+        Args:
+            query: Search query
+            limit: Number of results to return
+
+        Returns:
+            List of similar documents with metadata
         """
         if not self.index:
             self.initialize_index()

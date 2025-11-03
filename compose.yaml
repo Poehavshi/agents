@@ -1,4 +1,3 @@
-
 version: '3.9'
 
 services:
@@ -8,7 +7,7 @@ services:
     environment:
       - OLLAMA_HOST=0.0.0.0
     ports:
-      - "11434:11434"
+      - 11434:11434
     volumes:
       - ollama_data:/root/.ollama
     networks:
@@ -23,7 +22,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - 5432:5432
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -34,9 +33,9 @@ services:
     image: arizephoenix/phoenix:latest
     container_name: phoenix_observer
     ports:
-      - "6006:6006"
-      - "4317:4317"  # gRPC OTLP
-      - "4318:4318"  # HTTP OTLP
+      - 6006:6006
+      - 4317:4317    # gRPC OTLP
+      - 4318:4318    # HTTP OTLP
     volumes:
       - phoenix_data:/phoenix
     networks:
@@ -49,7 +48,7 @@ services:
       dockerfile: Dockerfile
     container_name: custom_backend
     ports:
-      - "8000:8000"
+      - 8000:8000
     volumes:
       - ./docs:/app/docs
       - ./app:/app/app
@@ -80,7 +79,7 @@ services:
     image: ghcr.io/open-webui/open-webui:ollama
     container_name: open_webui
     ports:
-      - "3000:8080"
+      - 3000:8080
     environment:
       - OLLAMA_BASE_URL=http://backend:8000
     volumes:

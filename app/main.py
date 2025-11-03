@@ -1,4 +1,3 @@
-
 """
 FastAPI Backend for Agentic RAG System
 Foundation Stage - Ollama Proxy API for OpenWebUI integration
@@ -22,7 +21,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="Agentic RAG Backend",
     description="Backend API for RAG system with OpenWebUI integration",
-    version="0.1.0"
+    version="0.1.0",
 )
 # Configure CORS for OpenWebUI frontend
 app.add_middleware(
@@ -33,6 +32,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 # Pydantic models for request/response
 class HealthResponse(BaseModel):
     status: str
@@ -42,13 +42,12 @@ class HealthResponse(BaseModel):
 @app.get("/health")
 async def health_check():
     """Health check endpoint for service monitoring"""
-    return HealthResponse(
-        status="healthy",
-        service="agentic-rag-backend"
-    )
+    return HealthResponse(status="healthy", service="agentic-rag-backend")
+
 
 # Ollama Endpoints
 app.include_router(router)
+
 
 @app.get("/")
 async def root():
@@ -58,13 +57,8 @@ async def root():
         "version": "0.1.0",
         "stage": "Foundation",
         "ollama_host": OLLAMA_HOST,
-        "endpoints": {
-            "health": "/health",
-            "ollama_proxy": "/api/*",
-            "docs": "/docs"
-        }
+        "endpoints": {"health": "/health", "ollama_proxy": "/api/*", "docs": "/docs"},
     }
-
 
 
 if __name__ == "__main__":
@@ -78,5 +72,5 @@ if __name__ == "__main__":
         host=host,
         port=port,
         reload=True,  # Set to True for development
-        log_level="info"
+        log_level="info",
     )

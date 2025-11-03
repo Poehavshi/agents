@@ -36,7 +36,9 @@ async def get_models():
             response = await client.get(f"{OLLAMA_HOST}/api/tags")
             return response.json()
         except httpx.RequestError as e:
-            raise HTTPException(status_code=503, detail=f"Ollama connection failed: {e!s}")
+            raise HTTPException(
+                status_code=503, detail=f"Ollama connection failed: {e!s}"
+            )
 
 
 @app.post("/api/pull")
@@ -48,7 +50,9 @@ async def pull_model(request: Request):
             response = await client.post(f"{OLLAMA_HOST}/api/pull", json=body)
             return response.json()
         except httpx.RequestError as e:
-            raise HTTPException(status_code=503, detail=f"Ollama connection failed: {e!s}")
+            raise HTTPException(
+                status_code=503, detail=f"Ollama connection failed: {e!s}"
+            )
 
 
 @app.post("/api/generate")
@@ -60,7 +64,9 @@ async def generate_response(request: Request):
             response = await client.post(f"{OLLAMA_HOST}/api/generate", json=body)
             return response.json()
         except httpx.RequestError as e:
-            raise HTTPException(status_code=503, detail=f"Ollama connection failed: {e!s}")
+            raise HTTPException(
+                status_code=503, detail=f"Ollama connection failed: {e!s}"
+            )
 
 
 @app.post("/api/chat")
@@ -84,49 +90,69 @@ async def chat_completion(request: Request):
                         break
 
                 if not user_query:
-                    raise HTTPException(status_code=400, detail="No user message found in messages")
+                    raise HTTPException(
+                        status_code=400, detail="No user message found in messages"
+                    )
             else:
                 # Direct API format (for curl/testing)
                 user_query = body.get("prompt", body.get("query", ""))
                 if not user_query:
                     raise HTTPException(status_code=400, detail="No query provided")
 
-
             with trace_span("rag.retrieve", {"query": user_query[:100], "limit": 3}):
                 response_nodes = vector_db.retrieve(user_query, 3)
 
             # Format retrieved documents with metadata
             retrieved_docs = [
-            {
-                "text": node.text,
-                "score": node.score if hasattr(node, 'score') else 0.0,
-                "metadata": node.metadata if hasattr(node, 'metadata') and node.metadata else {},
-                "source": node.metadata.get('source_file', 'unknown') if hasattr(node, 'metadata') and node.metadata else 'unknown',
-                "document_id": node.metadata.get('id', node.metadata.get('document_id', None)) if hasattr(node, 'metadata') and node.metadata else None
-            }
-            for node in response_nodes
+                {
+                    "text": node.text,
+                    "score": node.score if hasattr(node, "score") else 0.0,
+                    "metadata": (
+                        node.metadata
+                        if hasattr(node, "metadata") and node.metadata
+                        else {}
+                    ),
+                    "source": (
+                        node.metadata.get("source_file", "unknown")
+                        if hasattr(node, "metadata") and node.metadata
+                        else "unknown"
+                    ),
+                    "document_id": (
+                        node.metadata.get("id", node.metadata.get("document_id", None))
+                        if hasattr(node, "metadata") and node.metadata
+                        else None
+                    ),
+                }
+                for node in response_nodes
             ]
 
-            with trace_span("agents.process", {
-                "model": body["model"],
-                "query_length": len(user_query),
-                "docs_count": len(retrieved_docs)
-            }):
-                result = await asyncio.to_thread(process_with_agents, body["model"], user_query, retrieved_docs)
+            with trace_span(
+                "agents.process",
+                {
+                    "model": body["model"],
+                    "query_length": len(user_query),
+                    "docs_count": len(retrieved_docs),
+                },
+            ):
+                result = await asyncio.to_thread(
+                    process_with_agents, body["model"], user_query, retrieved_docs
+                )
 
-            await add_message(USER_ID, "assistant", result.get('response', ''))
+            await add_message(USER_ID, "assistant", result.get("response", ""))
             history = await get_history(USER_ID)
             logging.info(f"conversation memory {history}")
 
             if "messages" in body:
                 return {
                     "model": body["model"],
-                    "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                    "created_at": datetime.now(timezone.utc)
+                    .isoformat()
+                    .replace("+00:00", "Z"),
                     "message": {
                         "role": "assistant",
-                        "content": result.get('response', '')
+                        "content": result.get("response", ""),
                     },
-                    "done": True
+                    "done": True,
                 }
             else:
                 return result
@@ -143,7 +169,9 @@ async def get_ollama_version():
             response = await client.get(f"{OLLAMA_HOST}/api/version")
             return response.json()
         except httpx.RequestError as e:
-            raise HTTPException(status_code=503, detail=f"Ollama connection failed: {e!s}")
+            raise HTTPException(
+                status_code=503, detail=f"Ollama connection failed: {e!s}"
+            )
 
 
 @app.post("/api/rag")
@@ -157,18 +185,24 @@ async def rag_query(request: Request):
         response = [
             {
                 "text": node.text,
-                "score": node.score if hasattr(node, 'score') else 0.0,
-                "metadata": node.metadata if hasattr(node, 'metadata') and node.metadata else {},
-                "source": node.metadata.get('source_file', 'unknown') if hasattr(node, 'metadata') and node.metadata else 'unknown',
-                "document_id": node.metadata.get('id', node.metadata.get('document_id', None)) if hasattr(node, 'metadata') and node.metadata else None
+                "score": node.score if hasattr(node, "score") else 0.0,
+                "metadata": (
+                    node.metadata if hasattr(node, "metadata") and node.metadata else {}
+                ),
+                "source": (
+                    node.metadata.get("source_file", "unknown")
+                    if hasattr(node, "metadata") and node.metadata
+                    else "unknown"
+                ),
+                "document_id": (
+                    node.metadata.get("id", node.metadata.get("document_id", None))
+                    if hasattr(node, "metadata") and node.metadata
+                    else None
+                ),
             }
             for node in response_nodes
         ]
-        return {
-            "response": response,
-            "query": body["query"],
-            "count": len(response)
-        }
+        return {"response": response, "query": body["query"], "count": len(response)}
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"RAG query failed: {e!s}")
 
@@ -176,7 +210,12 @@ async def rag_query(request: Request):
 @app.post("/api/upload-and-chunk", response_model=UploadChunkResponse)
 async def upload_and_chunk_document(
     file: UploadFile = File(...),
-    chunk_size: int = Form(1000, ge=100, le=10000, description="Maximum chunk size in characters (default: 1000, range: 100-10000)")
+    chunk_size: int = Form(
+        1000,
+        ge=100,
+        le=10000,
+        description="Maximum chunk size in characters (default: 1000, range: 100-10000)",
+    ),
 ):
     """
     Unified endpoint for document upload and chunking.
@@ -193,14 +232,14 @@ async def upload_and_chunk_document(
     Returns:
         UploadChunkResponse with processing status and chunk count
     """
-    allowed_extensions = {'.pdf', '.docx', '.doc', '.txt', '.md'}
+    allowed_extensions = {".pdf", ".docx", ".doc", ".txt", ".md"}
     file_extension = Path(file.filename).suffix.lower()
     chunker = Chunker()
 
     if file_extension not in allowed_extensions:
         raise HTTPException(
             status_code=400,
-            detail=f"File type {file_extension} not supported. Allowed: {allowed_extensions}"
+            detail=f"File type {file_extension} not supported. Allowed: {allowed_extensions}",
         )
 
     # Ensure RAW_DOCS_DIR exists
@@ -209,10 +248,9 @@ async def upload_and_chunk_document(
     file_path = Path(RAW_DOCS_DIR) / file.filename
 
     try:
-        with trace_span("document.upload", {
-            "filename": file.filename,
-            "chunk_size": chunk_size
-        }) as span:
+        with trace_span(
+            "document.upload", {"filename": file.filename, "chunk_size": chunk_size}
+        ) as span:
             with open(file_path, "wb") as buffer:
                 shutil.copyfileobj(file.file, buffer)
 
@@ -233,14 +271,16 @@ async def upload_and_chunk_document(
             try:
                 indexed_count = vector_db.insert_from_json(
                     json_file_path=str(chunk_file_path),
-                    source_name=Path(file.filename).stem
+                    source_name=Path(file.filename).stem,
                 )
                 logger.info(f"Indexed {indexed_count} chunks from {chunk_filename}")
                 if span:
                     span.set_attribute("indexed_count", indexed_count)
             except Exception as index_error:
                 indexing_error = str(index_error)
-                logger.error(f"Indexing failed (chunks saved but not indexed): {indexing_error}")
+                logger.error(
+                    f"Indexing failed (chunks saved but not indexed): {indexing_error}"
+                )
                 if span:
                     span.set_attribute("indexing_error", indexing_error)
 
@@ -249,15 +289,18 @@ async def upload_and_chunk_document(
             status="completed",
             total_chunks=len(chunks),
             chunk_size=chunk_size,
-            message=f"Successfully processed {len(chunks)} chunks" +
-                   (f", indexed {indexed_count}" if indexed_count else "") +
-                   (f". Warning: indexing failed: {indexing_error}" if indexing_error else "")
+            message=f"Successfully processed {len(chunks)} chunks"
+            + (f", indexed {indexed_count}" if indexed_count else "")
+            + (
+                f". Warning: indexing failed: {indexing_error}"
+                if indexing_error
+                else ""
+            ),
         )
 
     except Exception as e:
         if file_path.exists():
             file_path.unlink()
         raise HTTPException(
-            status_code=500,
-            detail=f"Document processing failed: {e!s}"
+            status_code=500, detail=f"Document processing failed: {e!s}"
         )

@@ -1,4 +1,5 @@
 """Phoenix Observability Integration"""
+
 import os
 from contextlib import contextmanager
 
@@ -22,4 +23,3 @@ def trace_span(name: str, attributes: dict | None = None):
                 if value is not None:
                     span.set_attribute(key, str(value))
         yield span
-
